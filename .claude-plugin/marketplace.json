@@ -1,0 +1,14 @@
+{
+  "name": "prreview",
+  "description": "Visual pull request reviews.",
+  "owner": {
+    "name": "alfandysurya"
+  },
+  "plugins": [
+    {
+      "name": "prreview",
+      "source": "./",
+      "description": "Reviews a Bitbucket pull request and shows it as a page: ranked risks, each tested with fake data, a fix and a comment to paste."
+    }
+  ]
+}

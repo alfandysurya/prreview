@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR review</title>
+<style>
+__STYLE__
+#wrap { max-width: 880px; margin: 0 auto; padding: 16px 16px 64px; }
+#top { display: flex; justify-content: flex-end; } #wrap h1 { font-size: 36px; letter-spacing: -.04em; margin: 40px 4px 6px; } .lead { color: var(--text-muted); max-width: 60ch; margin: 0 4px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow-sm); }
+form { margin: 24px 0 0; padding: 20px; display: grid; grid-template-columns: 1fr auto; gap: 12px; } label { grid-column: 1 / -1; font-weight: 500; font-size: 14px; margin-bottom: -6px; }
+input { min-width: 0; min-height: 50px; padding: 8px 16px; font: inherit; font-size: 16px; color: inherit; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; } input::placeholder { color: var(--text-muted); opacity: 1; } input:not([type=checkbox]):focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus), 0 0 0 5px color-mix(in srgb, var(--accent) 38%, transparent); }
+#status { margin-top: 16px; padding: 20px; } #status ol { margin: 10px 0 0; padding: 0; list-style: none; color: var(--text-muted); font-size: 14px; overflow-wrap: anywhere; }
+#status ol li:last-child { color: var(--text); font-weight: 500; } #status.bad { background: var(--danger-soft); border-color: transparent; color: var(--danger); } #msg { font-weight: 600; overflow-wrap: anywhere; }
+#wait { height: 22px; margin-top: 12px; border-radius: 4px; background: var(--meter) 0 / 35% 100% no-repeat, var(--hatch); animation: slide 1.4s ease-in-out infinite alternate; } @keyframes slide { to { background-position: 100% 0, 0 0; } }
+h2 { font-size: 19px; font-weight: 600; letter-spacing: -.02em; margin: 40px 4px 12px; } ul.list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+ul.list a { display: block; padding: 16px 20px; color: inherit; text-decoration: none; } ul.list a:hover { border-color: var(--action); }
+ul.list b { font-weight: 600; } ul.list small { color: var(--text-muted); font-size: 13px; margin-left: 8px; } ul.list p { color: var(--text-muted); font-size: 14px; }
+label.again:not([hidden]) { display: flex; align-items: center; gap: 10px; margin: 0; } .again input { width: 20px; min-height: 20px; margin: 0; accent-color: var(--action); } .more { grid-column: 1 / -1; display: grid; gap: 14px; }
+.badge { margin-left: 6px; }
+</style>
+<script>__THEME__</script>
+</head>
+<body><div id="wrap">
+<div id="top"><button class="ib" id="theme" role="switch" aria-checked="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><path d="M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5"/></svg></button></div>
+<h1>Review a pull request</h1><p class="lead">Paste a Bitbucket pull request link to see what could go wrong, tested on your computer with fake data. It takes 5 to 15 minutes.</p>
+<form id="form" class="card"><label for="link">Bitbucket pull request link</label><input id="link" required autofocus autocomplete="off" placeholder="https://bitbucket.org/team/repo/pull-requests/12"><button class="btn go">Start</button>
+<div class="more" id="folderbox" hidden><label for="folder">Folder to clone the repo into</label><input id="folder" maxlength="500" autocomplete="off" placeholder="~/Documents"></div>
+<label class="more again" id="againbox"><input id="again" type="checkbox"> Review again, even if this code already has a review</label></form>
+<section id="status" class="card" aria-live="polite" hidden><p id="msg"></p><div id="wait"></div><ol id="log"></ol></section>
+<h2>Reviews</h2><ul class="list" id="reviews"></ul>
+</div>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const $ = id => document.getElementById(id), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+const D = JSON.parse($('data').textContent);
+$('reviews').append(...D.reviews.map(r => el('li', {}, el('a', { className: 'card', href: '/v/' + encodeURIComponent(r.id) }, el('b', { textContent: r.name }), el('small', { textContent: `${r.when}, version ${r.version}` }),
+  ...['high', 'medium', 'low'].map(l => [l, r.levels.filter(x => x === l).length]).filter(([, n]) => n).map(([l, n]) => el('span', { className: 'badge ' + l, textContent: `${n} ${l}` })), el('p', { textContent: r.title })))));
+if (!D.reviews.length) $('reviews').append(el('li', { className: 'lead', textContent: 'Nothing yet. Paste a pull request link above.' }));
+$('link').oninput = () => { $('folderbox').hidden = true; };
+function show(msg, log, bad) { $('status').hidden = false; $('status').className = bad ? 'card bad' : 'card'; $('wait').hidden = !!bad; $('msg').textContent = msg; $('log').replaceChildren(...log.slice(-5).map(l => el('li', { textContent: l }))); }
+async function watch(id) {
+  for (;;) {
+    let j; try { const r = await fetch('/api/jobs/' + id); j = await r.json(); if (!r.ok) throw Error(j.error); } catch (e) { show(e.message || 'Lost connection to the server.', [], true); break; }
+    if (j.page) { sessionStorage.removeItem('job'); return location.href = j.page; }
+    if (j.error) { show(j.error, j.log, true); if (j.folder) { $('folderbox').hidden = false; $('folder').focus(); } break; }
+    show(`Working on it, ${j.seconds} seconds so far`, j.log); await new Promise(r => setTimeout(r, 1000));
+  }
+  sessionStorage.removeItem('job'); document.querySelector('.go').disabled = false;
+}
+$('form').onsubmit = async e => { e.preventDefault(); document.querySelector('.go').disabled = true; show('Starting', []);
+  try { const r = await fetch('/api/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: $('link').value, folder: $('folderbox').hidden ? '' : $('folder').value, refresh: $('again').checked }) }), j = await r.json();
+    if (!r.ok) throw Error(j.error); sessionStorage.setItem('job', j.id); watch(j.id);
+  } catch (err) { show(err.message, [], true); document.querySelector('.go').disabled = false; } };
+if (sessionStorage.getItem('job')) watch(sessionStorage.getItem('job'));   // keep following after a reload
+</script>
+</body>
+</html>

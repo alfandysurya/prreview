@@ -1,0 +1,13 @@
+{
+  "name": "prreview",
+  "description": "Reviews a Bitbucket pull request and shows it as a page: ranked risks, each tested with fake data, a fix and a comment to paste.",
+  "version": "1.0.0",
+  "author": {
+    "name": "alfandysurya"
+  },
+  "repository": "https://github.com/alfandysurya/prreview",
+  "license": "MIT",
+  "skills": [
+    "./"
+  ]
+}

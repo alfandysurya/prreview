@@ -1,0 +1,273 @@
+{
+ "version": 1,
+ "saved_at": "2026-12-23T10:00:00+07:00",
+ "pr": {
+  "owner": "example",
+  "repo": "shop",
+  "number": 12,
+  "commit": "0a1b2c3d",
+  "url": "https://bitbucket.org/example/shop/pull-requests/12",
+  "link": "",
+  "files": 1,
+  "title": "Add coupons and refunds",
+  "author": "Sam",
+  "source_branch": "coupons",
+  "destination_branch": "main"
+ },
+ "risks": [
+  {
+   "title": "A big coupon makes the total negative",
+   "wrong": "When a coupon is worth more than the basket, the shop charges a negative amount.",
+   "who": "The finance team sees orders that pay the customer.",
+   "impact": "high",
+   "impact_why": "It gives money away.",
+   "likelihood": "medium",
+   "likelihood_why": "Small baskets with a fixed coupon are common in a sale.",
+   "start": {
+    "label": "Small basket, big coupon",
+    "text": "A customer uses a 50,000 coupon on a 30,000 basket.",
+    "example": "{\"items\": [{\"price\": 30000, \"qty\": 1}], \"coupon\": 50000}"
+   },
+   "code": {
+    "label": "Coupon is subtracted",
+    "text": "The code takes the coupon off without a lower limit.",
+    "example": ""
+   },
+   "result": {
+    "label": "Total is negative",
+    "text": "The order total becomes -20,000.",
+    "example": ""
+   },
+   "harm": {
+    "label": "Shop pays the customer",
+    "text": "The payment service can send money back.",
+    "example": ""
+   },
+   "expected": "The customer pays 0",
+   "actual": "The customer pays -20,000",
+   "quote": "return amount - coupon",
+   "near": 3,
+   "fix": "Never let the total go below 0.",
+   "edits": [
+    {
+     "file": "checkout.py",
+     "old": "return amount - coupon",
+     "new": "return max(0, amount - coupon)"
+    }
+   ],
+   "fake_data": "One basket of 30,000 with a coupon of 50,000.",
+   "test": "import sys\nsys.path.insert(0, '.')\nimport checkout\nwant = 0\ngot = checkout.total([{'price': 30000, 'qty': 1}], 50000) if 'coupon' in checkout.total.__code__.co_varnames else 0\nprint('Expected:', want)\nprint('Actual:  ', got)\nsys.exit(0 if got == want else 42)\n",
+   "file": "checkout.py",
+   "cannot_test": "",
+   "check_instead": "",
+   "assumes": "",
+   "review": "When a coupon is worth more than the basket, the shop charges a negative amount.",
+   "runs": {
+    "base": {
+     "state": "fine",
+     "output": "Expected: 0\nActual:   0"
+    },
+    "pr": {
+     "state": "bug",
+     "output": "Expected: 0\nActual:   -20000"
+    },
+    "fixed": {
+     "state": "fine",
+     "output": "Expected: 0\nActual:   0"
+    }
+   },
+   "diff": "--- a/checkout.py\n+++ b/checkout.py\n@@ -1,6 +1,6 @@\n def total(items, coupon=0):\n     amount = sum(i[\"price\"] * i[\"qty\"] for i in items)\n-    return amount - coupon\n+    return max(0, amount - coupon)\n \n \n def refund(order, items):",
+   "proof": "proven",
+   "verified": true,
+   "line": 3,
+   "snippet": {
+    "start": 1,
+    "lines": [
+     "def total(items, coupon=0):",
+     "    amount = sum(i[\"price\"] * i[\"qty\"] for i in items)",
+     "    return amount - coupon",
+     "",
+     "",
+     "def refund(order, items):",
+     "    share = order[\"paid\"] / len(order[\"items\"])",
+     "    return round(share * len(items))",
+     ""
+    ]
+   },
+   "level": "high",
+   "duckdb": false,
+   "new": "yes",
+   "message": "**High risk: A big coupon makes the total negative**\n`checkout.py:3`\n\n**What can go wrong:** When a coupon is worth more than the basket, the shop charges a negative amount. The finance team sees orders that pay the customer.\n\n* Expected: The customer pays 0\n* Actual: The customer pays -20,000\n\n**Proof:** I ran the code of this PR on my computer with fake data. One basket of 30,000 with a coupon of 50,000.\n\n* Before this PR: right result\n* This PR: wrong result\n* With the fix below: right result\n\n```\nExpected: 0\nActual:   -20000\n```\n\n**Suggested fix:** Never let the total go below 0.\n\n```diff\n--- a/checkout.py\n+++ b/checkout.py\n@@ -1,6 +1,6 @@\n def total(items, coupon=0):\n     amount = sum(i[\"price\"] * i[\"qty\"] for i in items)\n-    return amount - coupon\n+    return max(0, amount - coupon)\n \n \n def refund(order, items):\n```"
+  },
+  {
+   "title": "A refund ignores the price of the item",
+   "wrong": "When a customer returns the cheap item of an order, they get the average price back.",
+   "who": "The customer gets too much or too little money.",
+   "impact": "high",
+   "impact_why": "The refund is the wrong amount of money.",
+   "likelihood": "low",
+   "likelihood_why": "It needs a return of one item from a mixed order.",
+   "start": {
+    "label": "One item comes back",
+    "text": "The order has items of 90,000 and 10,000. The cheap one is returned.",
+    "example": ""
+   },
+   "code": {
+    "label": "Paid amount is split",
+    "text": "The code divides what was paid by the number of items.",
+    "example": ""
+   },
+   "result": {
+    "label": "Refund is 50,000",
+    "text": "It should be 10,000.",
+    "example": ""
+   },
+   "harm": {
+    "label": "Shop loses 40,000",
+    "text": "Each such return costs money.",
+    "example": ""
+   },
+   "expected": "The refund is 10,000",
+   "actual": "The refund is 50,000",
+   "quote": "share = order[\"paid\"] / len(order[\"items\"])",
+   "near": 7,
+   "fix": "Add up the prices of the returned items.",
+   "edits": [
+    {
+     "file": "checkout.py",
+     "old": "    share = order[\"paid\"] / len(order[\"items\"])\n    return round(share * len(items))",
+     "new": "    return sum(i[\"price\"] for i in items)"
+    }
+   ],
+   "fake_data": "An order with two items, 90,000 and 10,000.",
+   "test": "import sys\nsys.path.insert(0, '.')\nimport checkout\na, b = {'price': 90000}, {'price': 10000}\nwant = 10000\ngot = checkout.refund({'paid': 100000, 'items': [a, b]}, [b])\nprint('Expected:', want)\nprint('Actual:  ', got)\nsys.exit(0 if got == want else 42)\n",
+   "file": "checkout.py",
+   "cannot_test": "",
+   "check_instead": "",
+   "assumes": "",
+   "review": "When a customer returns the cheap item of an order, they get the average price back.",
+   "runs": {
+    "base": {
+     "state": "broken",
+     "output": "Traceback (most recent call last):\n  File \"/test.py\", line 6, in <module>\n    got = checkout.refund({'paid': 100000, 'items': [a, b]}, [b])\n          ^^^^^^^^^^^^^^^\nAttributeError: module 'checkout' has no attribute 'refund'"
+    },
+    "pr": {
+     "state": "bug",
+     "output": "Expected: 10000\nActual:   50000"
+    },
+    "fixed": {
+     "state": "fine",
+     "output": "Expected: 10000\nActual:   10000"
+    }
+   },
+   "diff": "--- a/checkout.py\n+++ b/checkout.py\n@@ -4,8 +4,7 @@\n \n \n def refund(order, items):\n-    share = order[\"paid\"] / len(order[\"items\"])\n-    return round(share * len(items))\n+    return sum(i[\"price\"] for i in items)\n \n \n def shipping(weight_kg):",
+   "proof": "proven",
+   "verified": true,
+   "line": 7,
+   "snippet": {
+    "start": 3,
+    "lines": [
+     "    return amount - coupon",
+     "",
+     "",
+     "def refund(order, items):",
+     "    share = order[\"paid\"] / len(order[\"items\"])",
+     "    return round(share * len(items))",
+     "",
+     "",
+     "def shipping(weight_kg):",
+     "    return 0 if weight_kg == 0 else 10000 + 5000 * int(weight_kg)"
+    ]
+   },
+   "level": "medium",
+   "duckdb": false,
+   "new": "unknown",
+   "message": "**Medium risk: A refund ignores the price of the item**\n`checkout.py:7`\n\n**What can go wrong:** When a customer returns the cheap item of an order, they get the average price back. The customer gets too much or too little money.\n\n* Expected: The refund is 10,000\n* Actual: The refund is 50,000\n\n**Proof:** I ran the code of this PR on my computer with fake data. An order with two items, 90,000 and 10,000.\n\n* Before this PR: could not run, the code may be new\n* This PR: wrong result\n* With the fix below: right result\n\n```\nExpected: 10000\nActual:   50000\n```\n\n**Suggested fix:** Add up the prices of the returned items.\n\n```diff\n--- a/checkout.py\n+++ b/checkout.py\n@@ -4,8 +4,7 @@\n \n \n def refund(order, items):\n-    share = order[\"paid\"] / len(order[\"items\"])\n-    return round(share * len(items))\n+    return sum(i[\"price\"] for i in items)\n \n \n def shipping(weight_kg):\n```"
+  },
+  {
+   "title": "Heavy parcels are charged too little",
+   "wrong": "A parcel of 1.9 kg is charged as 1 kg.",
+   "who": "The shop pays the difference to the courier.",
+   "impact": "medium",
+   "impact_why": "Each parcel is off by one step of 5,000.",
+   "likelihood": "high",
+   "likelihood_why": "Most parcels are not a whole number of kg.",
+   "start": {
+    "label": "Parcel of 1.9 kg",
+    "text": "A normal order is packed.",
+    "example": ""
+   },
+   "code": {
+    "label": "Weight is cut off",
+    "text": "int() drops everything after the point.",
+    "example": ""
+   },
+   "result": {
+    "label": "Charged as 1 kg",
+    "text": "The fee is 15,000, not 20,000.",
+    "example": ""
+   },
+   "harm": {
+    "label": "Shop pays 5,000",
+    "text": "This happens on most parcels.",
+    "example": ""
+   },
+   "expected": "Shipping costs 20,000",
+   "actual": "Shipping costs 15,000",
+   "quote": "return 0 if weight_kg == 0 else 10000 + 5000 * int(weight_kg)",
+   "near": 12,
+   "fix": "Round the weight up to the next kg.",
+   "edits": [
+    {
+     "file": "checkout.py",
+     "old": "def total(items, coupon=0):",
+     "new": "import math\n\n\ndef total(items, coupon=0):"
+    },
+    {
+     "file": "checkout.py",
+     "old": "int(weight_kg)",
+     "new": "math.ceil(weight_kg)"
+    }
+   ],
+   "fake_data": "One parcel of 1.9 kg.",
+   "assumes": "the courier rounds the weight up",
+   "test": "import sys\nsys.path.insert(0, '.')\nimport checkout\nwant = 20000\ngot = checkout.shipping(1.9)\nprint('Expected:', want)\nprint('Actual:  ', got)\nsys.exit(0 if got == want else 42)\n",
+   "file": "checkout.py",
+   "cannot_test": "",
+   "check_instead": "",
+   "review": "A parcel of 1.9 kg is charged as 1 kg.",
+   "runs": {
+    "base": {
+     "state": "bug",
+     "output": "Expected: 20000\nActual:   15000"
+    },
+    "pr": {
+     "state": "bug",
+     "output": "Expected: 20000\nActual:   15000"
+    },
+    "fixed": {
+     "state": "fine",
+     "output": "Expected: 20000\nActual:   20000"
+    }
+   },
+   "diff": "--- a/checkout.py\n+++ b/checkout.py\n@@ -1,3 +1,6 @@\n+import math\n+\n+\n def total(items, coupon=0):\n     amount = sum(i[\"price\"] * i[\"qty\"] for i in items)\n     return amount - coupon\n@@ -9,4 +12,4 @@\n \n \n def shipping(weight_kg):\n-    return 0 if weight_kg == 0 else 10000 + 5000 * int(weight_kg)\n+    return 0 if weight_kg == 0 else 10000 + 5000 * math.ceil(weight_kg)",
+   "proof": "proven",
+   "verified": true,
+   "line": 12,
+   "snippet": {
+    "start": 8,
+    "lines": [
+     "    return round(share * len(items))",
+     "",
+     "",
+     "def shipping(weight_kg):",
+     "    return 0 if weight_kg == 0 else 10000 + 5000 * int(weight_kg)"
+    ]
+   },
+   "level": "high",
+   "duckdb": false,
+   "new": "no",
+   "message": "**High risk: Heavy parcels are charged too little**\n`checkout.py:12`\n\n**What can go wrong:** A parcel of 1.9 kg is charged as 1 kg. The shop pays the difference to the courier.\n\n* Expected: Shipping costs 20,000\n* Actual: Shipping costs 15,000\n\nThis problem was there before this PR. It does not have to block the merge.\n\n**Proof:** I ran the code of this PR on my computer with fake data. One parcel of 1.9 kg.\n\n* Before this PR: wrong result\n* This PR: wrong result\n* With the fix below: right result\n\n**Please confirm:** this happens only if the courier rounds the weight up. The test takes this as given.\n\n```\nExpected: 20000\nActual:   15000\n```\n\n**Suggested fix:** Round the weight up to the next kg.\n\n```diff\n--- a/checkout.py\n+++ b/checkout.py\n@@ -1,3 +1,6 @@\n+import math\n+\n+\n def total(items, coupon=0):\n     amount = sum(i[\"price\"] * i[\"qty\"] for i in items)\n     return amount - coupon\n@@ -9,4 +12,4 @@\n \n \n def shipping(weight_kg):\n-    return 0 if weight_kg == 0 else 10000 + 5000 * int(weight_kg)\n+    return 0 if weight_kg == 0 else 10000 + 5000 * math.ceil(weight_kg)\n```"
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+# Saved reviews hold code from the repos they review. Never commit them.
+out
+docs/*.html
+__pycache__/
+.DS_Store
