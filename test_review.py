@@ -3,7 +3,7 @@ import argparse, inspect, os, tempfile
 from pathlib import Path
 import json
 import review
-from review import apply_edits, fix_prompt, page, to_fix, judge, level, message, parse_pr, rank, run_test, test_python
+from review import apply_edits, finish, fix_prompt, page, to_fix, judge, level, message, parse_pr, rank, run_test, test_python
 
 assert parse_pr("https://bitbucket.org/org/r/pull-requests/12/some-title?x=1") == ("org", "r", 12)
 assert parse_pr("https://bitbucket.org/org/r.js/pull-requests/7") == ("org", "r.js", 7)
@@ -30,6 +30,9 @@ text = message(risk)
 assert "This PR: wrong result" in text and "DuckDB, not in BigQuery" in text and text.count("```") == 4, "code in the comment must not close its own block"
 assert "Please confirm" not in text and "only if the list is empty." in message({**risk, "assumes": "the list is empty."})
 assert "did not show" in message({**risk, "proof": "not_shown"}) and "Proof:" not in message({**risk, "proof": "untested", "cannot_test": "x"})
+age = lambda base, said, pr="bug": finish({**risk, "test": "", "impact": "high", "likelihood": "high", "proof": judge(run(base, pr, "fine")), "runs": run(base, pr, "fine"), "review": said})["new"]
+assert age("broken", "[pre_existing] x") == "no" == age("bug", "[important] x"), "a test that cannot run on the old code must not make an old problem look new"
+assert age("fine", "[pre_existing] x") == "yes" and age("broken", "[important] x") == "unknown" and age("fine", "[pre_existing] x", "broken") == "no", "a test that ran decides"
 pr = {"number": 7, "destination_branch": "main", "repo": "r", "source_branch": "b", "url": "https://bitbucket.org/o/r/pull-requests/1", "commit": "c"}
 asked = fix_prompt(pr, {3: {**risk, "assumes": "it rains"}})
 assert "--test --risk 3" in asked and "only if: it rains" in asked and asked.count("```") == 2
@@ -42,13 +45,13 @@ assert "</script><b>" not in page({"version": 1, "saved_at": "2026-01-02T03:04:0
 with tempfile.TemporaryDirectory() as t:
     real, fits, asked = review.ask, inspect.signature(review.ask), []
     card = {"label": "", "text": "", "example": ""}
-    answer = {**risk, "who": "", "impact": "low", "likelihood": "low", "start": card, "code": card, "result": card, "harm": card, "edits": [], "test": "", "quote": "x = 1", "near": 1, "found": True, "findings": [], "problem": "", "state": "OPEN",
+    answer = {**risk, "who": "", "impact": "low", "likelihood": "low", "start": card, "code": card, "result": card, "harm": card, "edits": [], "test": "", "quote": "x = 1", "near": 1, "found": True, "findings": [], "problem": "", "description": "", "state": "OPEN",
               "author": "a", "source_branch": "b", "destination_branch": "main"}
     review.ask = lambda *a, **k: fits.bind(*a, **k) and asked.append(1) or dict(answer)
     args = argparse.Namespace(claude="", model="", effort="medium")
     (Path(t) / "m.py").write_text("x = 1\n")
     trees = {"pr": Path(t), "base": Path(t)}
-    assert review.explain_problem({"file": "m.py", "line": 1, "summary": "s", "failure_scenario": "f"}, trees, Path(t), None, args, lambda _: None)["proof"] == "untested"
+    assert review.explain_problem({"file": "m.py", "line": 1, "summary": "s", "failure_scenario": "f"}, "Ran on {10} rows", trees, Path(t), None, args, lambda _: None)["proof"] == "untested"
     review.pr_info("o", "r", 1, args, lambda _: None)
     assert len(asked) > 1
     review.ask = real

@@ -101,7 +101,7 @@ if (fresh.length > 1) { $('every').hidden = false; $('every').append(el('h2', { 
 
 const TABS = {
   Proof: r => [
-    r.runs.pr && el('div', { className: 'runs' }, ...[['Before this PR', 'base'], ['This PR', 'pr'], ['With the fix', 'fixed']].map(([t, k]) => el('div', { className: r.runs[k].state }, el('small', { textContent: t }), el('b', {}, { bug: icon('close'), fine: icon('check') }[r.runs[k].state], k === 'base' && r.runs[k].state === 'broken' ? 'New code, nothing to compare' : RAN[r.runs[k].state])))),
+    r.runs.pr && el('div', { className: 'runs' }, ...[['Before this PR', 'base'], ['This PR', 'pr'], ['With the fix', 'fixed']].map(([t, k]) => el('div', { className: r.runs[k].state }, el('small', { textContent: t }), el('b', {}, { bug: icon('close'), fine: icon('check') }[r.runs[k].state], k === 'base' && r.runs[k].state === 'broken' ? 'Could not run on the old code' : RAN[r.runs[k].state])))),
     para(r.proof === 'untested' ? r.cannot_test || 'The test itself failed, so it proves nothing.' : hidden(r) ? 'The code gave the right result in our test. The review may be wrong here.' : r.assumes && 'Check first. This happens only if ' + r.assumes.replace(/\.$/, '') + '.'),
     r.runs.pr && el('pre', { textContent: r.runs.pr.output || '(no output)' }),
     el('details', {}, el('summary', { textContent: 'More about this test and the size of the risk' }), cap(r.fake_data && 'Fake data: ' + r.fake_data), cap(r.duckdb && 'The SQL ran in DuckDB, not in BigQuery. Small differences are possible.'), cap(r.check_instead && 'Check in staging: ' + r.check_instead),
